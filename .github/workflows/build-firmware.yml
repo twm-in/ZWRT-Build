@@ -10,10 +10,10 @@ on:
   #   每 3 天           '7 21 */3 * *'
   #   每周一 21:07      '7 21 * * 1'
   # 定时跑时用的是下面「默认被选中」的四台机型
-  schedule:
-    - cron: '7 21 * * *'
-      timezone: "Asia/Shanghai"
-    - cron: '7 9 * * *'
+  # schedule:
+  # - cron: '7 21 * * *'
+  #   timezone: "Asia/Shanghai"
+  # - cron: '7 9 * * *'
       timezone: "Asia/Shanghai"
   workflow_dispatch:
     inputs:
