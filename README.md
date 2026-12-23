@@ -74,15 +74,15 @@ ZWRT-Build/
 
 ## 支持的机型
 
-上游 `target/linux/zte/image/` 目前定义了 **17 个机型**，**全部 17 台都已接入工作流**（都是勾选项），默认勾选前四台（SG350H / F7005TV3 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
+上游 `target/linux/zte/image/` 目前定义了 **17 个机型**，**全部 17 台都已接入工作流**（都是勾选项），默认勾选前四台（SG350H / G7615 / F7005MV3 / G7615AV5），一次构建全出这四台；其余按需点开。
 
 | 默认 | input | Profile | 机型 | 产物 |
 |:---:|---|---|---|---|
 | ✅ | `dev_star_sg350h` | `star_sg350h` | STAR SG350H<br>*兼容 SG351 / SG350 v1.1* | sysupgrade + itb |
-| ✅ | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
+| ✅ | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/未实机验证* | sysupgrade + itb |
 | ✅ | `dev_zte_f7005mv3` | `zte_f7005mv3` | ZTE ZXHN F7005MV3 | sysupgrade + itb |
-| | `dev_zte_g7615` | `zte_g7615` | ZTE ZXHN G7615<br>*上游已恢复 PCIe/Wi-Fi 与 sysupgrade，测试/未实机验证* | sysupgrade + itb |
 | ✅ | `dev_zte_g7615av5` | `zte_g7615av5` | ZTE ZXHN G7615AV5<br>*已实机测试验收（LAN/5GHz/2.5G/Combo PON）* | sysupgrade + itb |
+| | `dev_zte_f7005tv3` | `zte_f7005tv3` | ZTE ZXHN F7005TV3<br>*中国电信 10G-EPON 无 Wi-Fi，2026-12-09 新增* | sysupgrade + itb |
 | | `dev_cmdc_hx5-9salite` | `cmdc_hx5-9salite` | CMDC HX5-9saLite<br>*OEM F627 V6.0* | sysupgrade + itb |
 | | `dev_skyworth_sk-d840n` | `skyworth_sk-d840n` | Skyworth SK-D840N<br>*中国移动无 Wi-Fi ONU* | sysupgrade + itb |
 | | `dev_skyworth_sk-d849n-cu` | `skyworth_sk-d849n-cu` | Skyworth SK-D849N CU<br>*测试，未实机验证* | sysupgrade + itb |
@@ -96,9 +96,9 @@ ZWRT-Build/
 | | `dev_zte_zxslc-sr1010` | `zte_zxslc-sr1010` | ZTE ZXSLC SR1010 | sysupgrade + itb |
 | | `dev_zte_zxslc-sr1010-max` | `zte_zxslc-sr1010-max` | ZTE ZXSLC SR1010 Max | sysupgrade + itb |
 
-定时构建编 `star_sg350h` + `zte_f7005tv3` + `zte_f7005mv3` + `zte_g7615av5`，四台并行、一次出齐；面板前四台就是这四台。
+定时构建编 `star_sg350h` + `zte_g7615` + `zte_f7005mv3` + `zte_g7615av5`，四台并行、一次出齐；面板前四台就是这四台。
 
-> **G7615 V1 已恢复 PCIe/Wi-Fi 与 `sysupgrade.bin`**：上游 `next` 在 2026-12-14/15 合入 `a89eb08`、`356d446`、`ce48c36` 等提交，重新启用设备树中的 `pcie0/pcie1/msi0/msi1/woe`（仅 `pcie2/msi2` 仍为 `disabled`），修复 ZX279132 冷启动 PCIe AXI 挂死、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（`kmod-mt7915e`、`kmod-mt7916-firmware`、`wpad-openssl`、`zte-wlan-caldata`）与 `zte-meshd`/`luci-app-zte-mesh`。上游目前仍把 G7615 V1 标为测试/未实机验证机型，刷机前请确认能自行救砖。
+> **G7615 V1 已恢复 PCIe/Wi-Fi 与 `sysupgrade.bin`**：上游 `next` 在 2026-12-14/15 合入 `a89eb08`、`356d446`、`ce48c36` 等提交，重新启用设备树中的 `pcie0/pcie1/msi0/msi1/woe`（仅 `pcie2/msi2` 仍为 `disabled`），修复 ZX279132 冷启动 PCIe AXI 挂死、WAN DHCP/端口同步与 PVT hwmon，并默认装配原生 MT7916 Wi-Fi（`kmod-mt7915e`、`kmod-mt7916-firmware`、`wpad-openssl`、`zte-wlan-caldata`）与 `zte-meshd`/`luci-app-zmesh`。上游目前仍把 G7615 V1 标为测试/未实机验证机型，刷机前请确认能自行救砖。
 >
 > **带 Wi-Fi 的 PON 机型状态**：G7615AV5 已完成实机测试验收；F7615MV30 已实机验证刷机/Wi-Fi/USB，O5 待带纤实测；G7715V5 已实机验证持久化 NAND/PON/USB，Wi-Fi 7 QCN9224 仍待修复；其余带 Wi-Fi 机型（G7615、SK-D849N CU、F7615UV3b、F7615MV3、G7615V2）上游仍标测试/实机验证中。
 >
@@ -231,15 +231,16 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 插件清单以 `plugins.conf` 为准，当前实际启用的内容包括：
 
 - **ZTE 光猫（机型默认）**：`luci-app-zte-pon`、`luci-app-zte-sqm`、`npu-qos`、`sqm-npu-policy`（NPU 硬件整形，Smart SQM v4，含 USB WAN 自动选择与热插拔）、`zte-pon-tools`、`zte-core`
-- **ZTE 专用功能**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（IPTV）、`luci-app-zte-mesh`（EasyMesh 管理，配合上游 `zte-meshd`）
+- **ZTE 专用功能**：`luci-app-zte-iptv` + `zte-iptv-omcproxy` + `zte-iptv-msd`（IPTV）、`luci-app-zmesh`（EasyMesh 管理，配合上游 `zte-meshd`）
 - **代理 / 网关**：`luci-app-prism`（轻量透明代理与 NPU TUN 控制器）、`luci-app-lumen`（纯 C 轻量网关）、EasyTier（`easytier` + `luci-app-easytier`，来自额外 feed）
 - **端口映射**：`natmap` + `luci-app-natmap`（全锥型 NAT 下的 TCP/UDP 端口映射，来自上游 packages/luci feed）
 - **工具**：`luci-app-ttyd`（Web 终端）
-- **主题**：Maofan（`luci-theme-maofan` + `luci-app-maofan` + `maofan-data` + `maofan-stun`，默认主题）、Vantage（`luci-theme-vantage` + `luci-app-vantage`）、Carbon（`luci-theme-carbon`，毛玻璃风格，仅编入可选，保持 Maofan 为默认主题）
-- **默认主题保护**：Carbon 自带脚本首次启动会把自身设为默认主题，本仓库用 `files/etc/uci-defaults/30_luci-theme-carbon` 同名覆盖为只注册主题，不修改 `luci.main.mediaurlbase`
+- **主题**：仅保留 Design（`luci-theme-design`）、Vantage（`luci-theme-vantage` + `luci-app-vantage`）、Maofan（`luci-theme-maofan` + `luci-app-maofan` + `maofan-data` + `maofan-stun`）、Carbon（`luci-theme-carbon`，毛玻璃风格）、Lusion（`luci-theme-lusion`，毛玻璃风格，默认主题）；其他主题已显式禁用
+- **默认主题**：`files/etc/config/luci` 将 `/luci-static/lusion` 设为默认主题；`files/etc/uci-defaults/` 中覆盖的 Lusion、Design、Vantage、Carbon 与 `99-zx279133-theme` 脚本只负责注册主题和迁移失效的 Bootstrap 默认值，不会在首次启动或升级时覆盖当前有效主题
+- **排除 Bootstrap 主题**：上游 `luci`、`luci-light`、`default-settings` 及其中文包会通过依赖强制选入 `luci-theme-bootstrap`。`plugins.conf` 因此关闭这些元包，并显式保留 `luci-app-package-manager`、`rpcd-mod-rrdns`；原 `default-settings` 的时区、NTP、DNS 与中文软件源初始化脚本已原样放入 `files/etc/uci-defaults/99-default-settings*`
 - **中文界面**：`CONFIG_LUCI_LANG_zh_Hans=y`，已启用包的中文翻译自动编入；`files/etc/config/luci` 中 `lang` 为 `auto`，按浏览器语言自动选择
 
-完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。`plugins.conf` 中仍保留 ZeroTier、Lucky、Argon、FlowProxy、LXC、Docker、fwupdate、dae 等注释项，需要时取消注释并在 `packages.extra.conf` / `feeds.extra.conf` 补齐来源即可。
+完整清单在每次 Release 的 `packages-<机型>.txt` 附件里，可逐项核对。`plugins.conf` 中仍保留 ZeroTier、Lucky、FlowProxy、LXC、Docker、fwupdate、dae 等注释项，需要时取消注释并在 `packages.extra.conf` / `feeds.extra.conf` 补齐来源即可。
 
 ---
 
@@ -278,6 +279,7 @@ immortalwrt-<版本号>-<时间戳>-zte-zx279133-star_sg350h-initramfs.itb
 - 主题：[luci-theme-vantage](https://github.com/anothaDev/luci-theme-vantage)
 - 主题：[luci-theme-maofan](https://github.com/huladabang/luci-theme-maofan)
 - 主题：[luci-theme-carbon](https://github.com/mrjoechen/luci-theme-carbon)
+- 主题：[luci-theme-lusion](https://github.com/cheneylaw/luci-theme-lusion)
 
 各组件版权归原作者所有，遵循各自的许可证。
 

@@ -1,0 +1,14 @@
+#!/bin/sh
+# Design 主题本地覆盖：只注册主题并保留已选主题，首次启动默认主题由 Lusion 脚本设置。
+
+if ! uci -q get luci.themes.Design >/dev/null 2>&1; then
+	uci set luci.themes.Design=/luci-static/design
+	uci commit luci
+fi
+
+if [ "$(uci -q get 'design.@global[0].navbar_proxy')" = 'vssr' ]; then
+	uci set 'design.@global[0].navbar_proxy=auto'
+	uci commit design
+fi
+
+exit 0

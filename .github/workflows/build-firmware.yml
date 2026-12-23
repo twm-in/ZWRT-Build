@@ -22,8 +22,8 @@ on:
         description: 'SG350H'
         type: boolean
         default: true
-      dev_zte_f7005tv3:
-        description: 'F7005TV3'
+      dev_zte_g7615:
+        description: 'G7615'
         type: boolean
         default: true
       dev_zte_f7005mv3:
@@ -35,8 +35,8 @@ on:
         type: boolean
         default: true
       # ---------- 其他光猫 ----------
-      dev_zte_g7615:
-        description: 'G7615'
+      dev_zte_f7005tv3:
+        description: 'F7005TV3'
         type: boolean
         default: false
       dev_cmdc_hx5-9salite:
@@ -168,7 +168,7 @@ jobs:
           # 回落只对定时触发生效：手动触发全不勾是「没想好」，不是「要默认四台」
           if [ -z "${list// /}" ]; then
             if [ "$EVENT" = "schedule" ]; then
-              list="star_sg350h zte_f7005tv3 zte_f7005mv3 zte_g7615av5"
+              list="star_sg350h zte_g7615 zte_f7005mv3 zte_g7615av5"
               echo "[i] 定时触发，使用默认四台"
             else
               echo "::error::一个机型都没勾。手动触发必须至少选一台（定时触发才会自动用默认四台）"
@@ -734,6 +734,8 @@ jobs:
     timeout-minutes: 15
     env:
       GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+      # cleanup 没有 checkout，必须显式指定仓库，否则 gh release/cache 命令无法确定目标仓库
+      GH_REPO: ${{ github.repository }}
       KEEP_ART: '3'
       KEEP_REL: '3'
       # 共享 dl + ccache 缓存只留最近 1 份（单份约 3~5G，远低于 10G 仓库缓存上限）
@@ -755,12 +757,25 @@ jobs:
 
           ART=/tmp/art.tsv; REL=/tmp/rel.json; CAC=/tmp/cac.json
           # --paginate 才不会只拿到第一页 100 条
-          gh api --paginate "repos/$repo/actions/artifacts?per_page=100" \
-            -q '.artifacts[] | [.id, .name, .created_at] | @tsv' > "$ART"
-          gh release list --limit 1000 --json tagName,createdAt > "$REL" 2>/dev/null || echo '[]' > "$REL"
-          gh cache list --limit 1000 --json id,key,createdAt > "$CAC" 2>/dev/null || echo '[]' > "$CAC"
+          if ! gh api --paginate "repos/$repo/actions/artifacts?per_page=100" \
+            -q '.artifacts[] | [.id, .name, .created_at] | @tsv' > "$ART"; then
+            echo "::warning::获取 artifact 列表失败，跳过 artifact 清理"
+            : > "$ART"
+          fi
+          if ! gh release list --repo "$repo" --limit 1000 --json tagName,createdAt > "$REL"; then
+            echo "::warning::获取 Release 列表失败，跳过 Release 清理"
+            echo '[]' > "$REL"
+          fi
+          if ! gh cache list --repo "$repo" --limit 1000 --json id,key,createdAt > "$CAC"; then
+            echo "::warning::获取 Actions cache 列表失败，跳过 cache 清理"
+            echo '[]' > "$CAC"
+          fi
 
-          for dev in $devs; do
+          # Release 按 tag 反推所有出现过的机型，确保未在本次矩阵里的旧机型 Release 也能被清到最近 KEEP_REL 个
+          rel_devs=$(jq -r '.[].tagName | select(test("-[0-9]{6}-[0-9]{4}$")) | sub("-[0-9]{6}-[0-9]{4}$"; "")' "$REL" | sort -u)
+          all_devs=$(printf '%s\n%s\n' "$devs" "$rel_devs" | tr ' ' '\n' | sed '/^$/d' | sort -u | tr '\n' ' ')
+
+          for dev in $all_devs; do
             echo "--- $dev ---"
 
             # 1) artifact：名字形如 ZWRT-<device>-<run_number>
@@ -771,7 +786,8 @@ jobs:
               while read -r id; do
                 [ -n "$id" ] || continue
                 echo "  删 artifact id=$id"
-                gh api -X DELETE "repos/$repo/actions/artifacts/$id" >/dev/null 2>&1 || true
+                gh api -X DELETE "repos/$repo/actions/artifacts/$id" >/dev/null || \
+                  echo "::warning::删除 artifact id=$id 失败"
               done
 
             # 2) Release：tag 形如 <device>-<yymmdd-HHMM>，连 tag 一起删
@@ -780,7 +796,8 @@ jobs:
             while read -r tag; do
               [ -n "$tag" ] || continue
               echo "  删 release $tag"
-              gh release delete "$tag" --yes --cleanup-tag >/dev/null 2>&1 || true
+              gh release delete "$tag" --repo "$repo" --yes --cleanup-tag || \
+                echo "::warning::删除 release $tag 失败"
             done
 
           done
@@ -791,7 +808,8 @@ jobs:
           while read -r cid; do
             [ -n "$cid" ] || continue
             echo "  删共享 cache id=$cid"
-            gh cache delete "$cid" >/dev/null 2>&1 || true
+            gh cache delete "$cid" --repo "$repo" || \
+              echo "::warning::删除共享 cache id=$cid 失败"
           done
 
           # 4) 清理旧版按机型拆分的 dl-<device>-<run_id> / ccache-<device>-<run_id> 缓存（新流程已不再生成）
@@ -799,7 +817,8 @@ jobs:
           while read -r cid; do
             [ -n "$cid" ] || continue
             echo "  删旧版 cache id=$cid"
-            gh cache delete "$cid" >/dev/null 2>&1 || true
+            gh cache delete "$cid" --repo "$repo" || \
+              echo "::warning::删除旧版 cache id=$cid 失败"
           done
 
           echo "[OK] 清理完成"

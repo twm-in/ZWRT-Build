@@ -1,0 +1,22 @@
+#!/bin/sh
+# Lusion 主题本地覆盖：注册主题；首次安装由 files/etc/config/luci 直接设为默认，
+# 仅在当前默认为空或仍指向已移除的 Bootstrap 时回退到 Lusion，避免升级覆盖用户选择。
+
+if ! uci -q get luci.themes.Lusion >/dev/null 2>&1; then
+	uci set luci.themes.Lusion=/luci-static/lusion
+	uci commit luci
+fi
+
+current="$(uci -q get luci.main.mediaurlbase)"
+case "$current" in
+	""|"/luci-static/bootstrap")
+		uci set luci.main.mediaurlbase=/luci-static/lusion
+		uci commit luci
+		;;
+esac
+
+[ -d /etc/lusion ] || mkdir -p /etc/lusion
+[ -f /etc/config/lusion ] || touch /etc/config/lusion
+
+rm -rf /tmp/luci-indexcache* /tmp/luci-modulecache 2>/dev/null
+exit 0
