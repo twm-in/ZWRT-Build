@@ -109,6 +109,12 @@ permissions:
   contents: write
   actions: write
 
+# 同一时间只允许一轮构建在跑：手动触发与定时任务重叠时后来的排队等待，
+# 避免两个 run 并发构建时，先结束那个 run 的 cleanup 把另一个 run 刚发的 Release 当成旧版本删掉
+concurrency:
+  group: build-firmware-${{ github.ref }}
+  cancel-in-progress: false
+
 jobs:
   # 先把勾选的机型汇总成一个矩阵
   #   定时触发（inputs 全空）→ 回落到默认四台
@@ -729,7 +735,9 @@ jobs:
   cleanup:
     name: 清理旧产物
     needs: [prepare, build]
-    if: ${{ always() && !inputs.check_only }}
+    # 必须带 !cancelled()：被取消的 run（如手动 run 跑着时把同时启动的定时 run 取消）
+    # 之前也会执行 always() 清理，会把另一个 run 刚发布的 Release 误删
+    if: ${{ always() && !cancelled() && !inputs.check_only }}
     runs-on: ubuntu-22.04
     timeout-minutes: 15
     env:
@@ -791,8 +799,12 @@ jobs:
               done
 
             # 2) Release：tag 形如 <device>-<yymmdd-HHMM>，连 tag 一起删
+            #    不能按 createdAt 排序：实测多个 Release 的 createdAt 会完全相同，平局导致刚发布的新版本被当成旧版删掉；
+            #    改按 tag 自带的构建时间戳排序，保证永远保留最新的 KEEP_REL 个
             jq -r --arg re "^${dev}-[0-9]{6}-[0-9]{4}$" --argjson k "$KEEP_REL" \
-              'sort_by(.createdAt) | reverse | map(select(.tagName | test($re))) | .[$k:] | .[].tagName' "$REL" |
+              'map(select(.tagName | test($re)))
+               | sort_by(.tagName | capture("-(?<ts>[0-9]{6}-[0-9]{4})$").ts)
+               | reverse | .[$k:] | .[].tagName' "$REL" |
             while read -r tag; do
               [ -n "$tag" ] || continue
               echo "  删 release $tag"
